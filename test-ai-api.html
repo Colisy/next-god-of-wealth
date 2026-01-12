@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI财神API测试</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: rgba(0,0,0,0.3);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+    }
+    
+    .title {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #ffd700;
+      text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #ffd700;
+      font-weight: 600;
+    }
+    
+    .form-group select,
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid rgba(255, 215, 0, 0.3);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 16px;
+    }
+    
+    .form-group select option {
+      background: #333;
+      color: #fff;
+    }
+    
+    .btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(45deg, #ffd700, #ff8c00);
+      border: none;
+      border-radius: 10px;
+      color: #333;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      margin-top: 20px;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+    
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      background: rgba(0,0,0,0.4);
+      border-radius: 15px;
+      border-left: 4px solid #ffd700;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+    
+    .loading {
+      text-align: center;
+      color: #ffd700;
+      font-size: 18px;
+    }
+    
+    .error {
+      color: #ff6b6b;
+      background: rgba(255, 107, 107, 0.1);
+      border-left-color: #ff6b6b;
+    }
+    
+    .warning {
+      color: #ffa500;
+      background: rgba(255, 165, 0, 0.1);
+      border-left-color: #ffa500;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">🎎 AI财神API测试</div>
+    
+    <form id="testForm">
+      <div class="form-group">
+        <label for="status">当前状态：</label>
+        <select id="status" name="status" required>
+          <option value="">请选择</option>
+          <option value="忙">忙碌</option>
+          <option value="累">疲惫</option>
+          <option value="顺">顺利</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label for="goal">近期目标：</label>
+        <select id="goal" name="goal" required>
+          <option value="">请选择</option>
+          <option value="晋升">晋升</option>
+          <option value="赚钱">赚钱</option>
+          <option value="学习">学习</option>
+          <option value="健康">健康</option>
+          <option value="爱情">爱情</option>
+          <option value="家庭">家庭</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label for="mood">今日心情（1-5分）：</label>
+        <select id="mood" name="mood" required>
+          <option value="">请选择</option>
+          <option value="1">1分 - 很低落</option>
+          <option value="2">2分 - 有点低</option>
+          <option value="3">3分 - 一般</option>
+          <option value="4">4分 - 不错</option>
+          <option value="5">5分 - 很好</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label for="scenario">选择场景（可选）：</label>
+        <select id="scenario" name="scenario">
+          <option value="">无特定场景</option>
+          <option value="健康平安">健康平安</option>
+          <option value="学业有成">学业有成</option>
+          <option value="家庭和睦">家庭和睦</option>
+          <option value="事业腾飞">事业腾飞</option>
+          <option value="婚姻美满">婚姻美满</option>
+          <option value="财运亨通">财运亨通</option>
+          <option value="好运连连">好运连连</option>
+          <option value="平安顺遂">平安顺遂</option>
+        </select>
+      </div>
+      
+      <button type="submit" class="btn" id="submitBtn">
+        🎎 请财神赐福
+      </button>
+    </form>
+    
+    <div id="result" class="result" style="display: none;"></div>
+  </div>
+
+  <script>
+    document.getElementById('testForm').addEventListener('submit', async (e) => {
+      e.preventDefault()
+      
+      const submitBtn = document.getElementById('submitBtn')
+      const resultDiv = document.getElementById('result')
+      
+      // 获取表单数据
+      const formData = new FormData(e.target)
+      const data = {
+        status: formData.get('status'),
+        goal: formData.get('goal'),
+        mood: formData.get('mood'),
+        scenario: formData.get('scenario') || undefined
+      }
+      
+      // 验证必填字段
+      if (!data.status || !data.goal || !data.mood) {
+        alert('请填写所有必填字段')
+        return
+      }
+      
+      // 显示加载状态
+      submitBtn.disabled = true
+      submitBtn.textContent = '🔮 财神正在思考...'
+      resultDiv.style.display = 'block'
+      resultDiv.className = 'result loading'
+      resultDiv.textContent = '正在连接AI财神，请稍候...'
+      
+      try {
+        // 这里需要替换为实际的API URL
+        // 由于是静态HTML，我们模拟一个AI响应
+        await new Promise(resolve => setTimeout(resolve, 2000)) // 模拟网络延迟
+        
+        // 模拟AI响应（实际使用时应该调用真实API）
+        const mockResponse = {
+          result: `【财神赐福】
+愿你在追求「${data.scenario || data.goal}」的路上步步为营，每一份努力都能收获相应的回报。你当前的状态虽然「${data.status}」，但这正是积累能量的重要时期。
+
+【今日财运解读】
+你目前处在一个关键的转折点，「${data.status}」的状态表明你正在为更大的突破做准备。心情指数${data.mood}分显示你有足够的内在动力来应对挑战。记住，真正的财富不仅仅是金钱，更是你在这个过程中积累的经验、技能和人脉。
+
+【财神建议】
+- 今天专注完成一件对「${data.scenario || data.goal}」有直接帮助的具体行动
+- 保持积极心态，将当前的「${data.status}」状态转化为前进的动力
+
+🎎 财神提醒：成功需要时间，但每一天的努力都在为未来的收获添砖加瓦。`
+        }
+        
+        // 显示结果
+        resultDiv.className = 'result'
+        resultDiv.textContent = mockResponse.result
+        
+        console.log('测试数据:', data)
+        console.log('模拟响应:', mockResponse)
+        
+      } catch (error) {
+        console.error('API调用失败:', error)
+        resultDiv.className = 'result error'
+        resultDiv.textContent = `❌ 连接AI财神失败: ${error.message}\n\n这是一个测试页面，实际使用时需要启动Next.js服务器。`
+      } finally {
+        submitBtn.disabled = false
+        submitBtn.textContent = '🎎 请财神赐福'
+      }
+    })
+    
+    // 添加一些交互效果
+    document.querySelectorAll('select').forEach(select => {
+      select.addEventListener('change', (e) => {
+        if (e.target.value) {
+          e.target.style.borderColor = '#ffd700'
+        } else {
+          e.target.style.borderColor = 'rgba(255, 215, 0, 0.3)'
+        }
+      })
+    })
+  </script>
+</body>
+</html>

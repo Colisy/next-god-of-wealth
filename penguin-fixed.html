@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎎 鹅神 · 赐福 - AI 财神</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .text-gold {
+            color: #ffd700;
+        }
+
+        .text-glow {
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 0 40px rgba(255, 215, 0, 0.4);
+        }
+
+        .text-shadow {
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2rem;
+        }
+
+        .title-area {
+            text-align: center;
+        }
+
+        .title {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 1.25rem;
+            color: #fef3c7;
+            opacity: 0.9;
+        }
+
+        .info-panel {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18rem;
+            max-width: 70vw;
+            min-height: 12.5rem;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 215, 0, 0.35);
+            border-radius: 1rem;
+            padding: 1.25rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            transition: opacity 0.3s;
+            opacity: 0;
+        }
+
+        .info-panel.visible {
+            opacity: 1;
+        }
+
+        .info-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 0.75rem;
+        }
+
+        .info-desc {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        /* 粒子背景 */
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: radial-gradient(circle, #ffd700 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.7; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 1; }
+        }
+
+        /* 结果页面样式 */
+        .result-container {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            z-index: 20;
+        }
+
+        .result-container.visible {
+            display: flex;
+        }
+
+        .result-content {
+            max-width: 800px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #ffd700;
+            border-radius: 1rem;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.3);
+        }
+
+        .result-text {
+            color: white;
+            line-height: 1.8;
+            font-size: 1.1rem;
+            white-space: pre-line;
+            margin-bottom: 2rem;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 0.75rem 2rem;
+            border: 2px solid #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+            color: #ffd700;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background: #ffd700;
+            color: #0f172a;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .loading-container {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+        }
+
+        .loading-container.visible {
+            display: flex;
+        }
+
+        .loading-text {
+            color: #ffd700;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .loading-desc {
+            color: #fef3c7;
+            font-size: 1.2rem;
+            opacity: 0.8;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2rem;
+            }
+            .subtitle {
+                font-size: 1rem;
+            }
+            .info-panel {
+                width: 16rem;
+                right: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 粒子背景 -->
+    <div class="particles" id="particles"></div>
+
+    <!-- 3D Canvas -->
+    <canvas id="canvas"></canvas>
+
+    <!-- UI 覆盖层 -->
+    <div class="ui-overlay">
+        <div class="title-area">
+            <div class="title text-gold text-glow">🎎 鹅神 · 赐福</div>
+            <div class="subtitle">选择你的祥瑞企鹅祈福卡片</div>
+        </div>
+    </div>
+
+    <!-- 信息面板 -->
+    <div class="info-panel" id="infoPanel">
+        <div class="info-title text-shadow" id="infoTitle"></div>
+        <div class="info-desc text-shadow" id="infoDesc"></div>
+    </div>
+
+    <!-- 加载页面 -->
+    <div class="loading-container" id="loadingContainer">
+        <div class="loading-text text-glow">财神正在为您准备专属祝福...</div>
+        <div class="loading-desc" id="loadingDesc">请稍候，好运即将降临</div>
+    </div>
+
+    <!-- 结果页面 -->
+    <div class="result-container" id="resultContainer">
+        <div class="result-content">
+            <div class="result-text" id="resultText"></div>
+            <div class="result-actions">
+                <button class="btn" onclick="resetSelection()">🔄 重新选择</button>
+                <button class="btn" onclick="shareResult()">📤 分享祝福</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let scene, hoveredCard = null, selectedScenario = null;
+
+        // 场景数据
+        const scenarios = [
+            { id: 'health', title: '健康平安', color: '#4caf50', desc: '身强体健，活力满满，平安顺遂。' },
+            { id: 'study', title: '学业有成', color: '#2196f3', desc: '智慧常伴，学业精进，金榜题名。' },
+            { id: 'family', title: '家庭和睦', color: '#ff9800', desc: '家人安康，和睦相处，温馨美满。' },
+            { id: 'career', title: '事业腾飞', color: '#9c27b0', desc: '步步高升，前程似锦，成就非凡。' },
+            { id: 'love', title: '婚姻美满', color: '#e91e63', desc: '相濡以沫，甜蜜幸福，白头偕老。' },
+            { id: 'wealth', title: '财运亨通', color: '#ffd700', desc: '财源广进，投资有道，富贵满堂。' },
+            { id: 'luck', title: '好运连连', color: '#00bcd4', desc: '吉星高照，好运不断，心想事成。' },
+            { id: 'peace', title: '平安顺遂', color: '#8bc34a', desc: '出入平安，逢凶化吉，处处顺利。' },
+            { id: 'friend', title: '人脉广进', color: '#ff7043', desc: '贵人相助，朋友相伴，合作顺利。' },
+            { id: 'growth', title: '自我成长', color: '#3f51b5', desc: '保持好奇，不断精进，持续突破。' },
+            { id: 'travel', title: '出行顺利', color: '#26c6da', desc: '旅途平安，风景常伴，安全抵达。' },
+            { id: 'calm', title: '心境安宁', color: '#cddc39', desc: '内心澄明，情绪平稳，身心合一。' }
+        ];
+
+        // 企鹅 3D 场景类
+        class PenguinCardScene {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.scene = new THREE.Scene();
+                this.clock = new THREE.Clock();
+                this.cardContainer = new THREE.Group();
+                this.cards = [];
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                this.manualAuto = true;
+                this.isHovering = false;
+                this.spinSpeed = 0.01;
+                this.settled = false;
+                this.transitionProgress = 0;
+                this.animationId = null;
+
+                this.penguinShape = this.buildPenguinShape(scenarios.length);
+                this.setupScene();
+                this.setupLights();
+                this.createCards();
+                this.bindEvents();
+                this.animate();
+
+                // 2秒后自动摆成企鹅形状
+                setTimeout(() => this.toPenguinShape(), 2000);
+            }
+
+            setupScene() {
+                this.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+                this.camera.position.set(0, 5, 22);
+                this.camera.lookAt(0, 2, 0);
+
+                this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+                this.renderer.shadowMap.enabled = true;
+
+                this.scene.fog = new THREE.Fog(0x111827, 25, 80);
+                this.scene.add(this.cardContainer);
+            }
+
+            setupLights() {
+                this.scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+                const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+                dir.position.set(8, 18, 10);
+                dir.castShadow = true;
+                this.scene.add(dir);
+
+                const colors = [0xff6b6b, 0x4dabf7, 0xffd93d, 0x00e5ff];
+                colors.forEach((c, i) => {
+                    const pl = new THREE.PointLight(c, 0.7, 50);
+                    const ang = (i / colors.length) * Math.PI * 2;
+                    pl.position.set(Math.cos(ang) * 16, 6 + i, Math.sin(ang) * 16);
+                    this.scene.add(pl);
+                });
+            }
+
+            createCards() {
+                const radius = 12;
+                scenarios.forEach((scenario, idx) => {
+                    const { mesh: card, dataUrl } = this.buildCardMesh(scenario);
+                    const angle = (idx / scenarios.length) * Math.PI * 2;
+                    card.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+                    card.lookAt(0, 2, 0);
+                    card.userData = {
+                        scenario,
+                        thumb: dataUrl,
+                        initial: card.position.clone(),
+                        target: this.penguinShape[idx].clone(), // 确保目标位置被正确设置
+                        hovering: false,
+                        selected: false,
+                    };
+                    this.cards.push(card);
+                    this.cardContainer.add(card);
+                });
+                
+                console.log('卡片创建完成，企鹅形状点数:', this.penguinShape.length);
+                this.penguinShape.forEach((pos, idx) => {
+                    console.log(`企鹅位置 ${idx}: (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)})`);
+                });
+            }
+
+            buildCardMesh(scenario) {
+                const { texture, dataUrl } = this.buildCardTexture(scenario);
+                const material = new THREE.MeshStandardMaterial({
+                    map: texture,
+                    roughness: 0.45,
+                    metalness: 0.25,
+                    side: THREE.DoubleSide,
+                });
+                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.8), material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                return { mesh, dataUrl };
+            }
+
+            buildCardTexture(scenario) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 320;
+                const ctx = canvas.getContext('2d');
+
+                // 背景
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                grad.addColorStop(0, this.addAlpha(scenario.color, 0.9));
+                grad.addColorStop(1, this.addAlpha('#000000', 0.75));
+                ctx.fillStyle = grad;
+                ctx.fillRect(16, 16, canvas.width - 32, canvas.height - 32);
+
+                // 标题
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 42px "PingFang SC", "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(scenario.title, canvas.width / 2, 90);
+
+                // 描述
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '24px "PingFang SC", "Microsoft YaHei", sans-serif';
+                this.wrapText(ctx, scenario.desc, canvas.width / 2, 150, canvas.width - 60, 32);
+
+                // 图标圆
+                ctx.beginPath();
+                ctx.fillStyle = this.addAlpha('#ffffff', 0.12);
+                ctx.arc(canvas.width / 2, canvas.height - 110, 60, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 图标
+                ctx.fillStyle = '#ffd700';
+                ctx.font = '64px "Segoe UI Emoji"';
+                const iconMap = {
+                    health: '🍃', study: '📚', family: '🏠', career: '🚀', love: '💕', wealth: '💰',
+                    luck: '🍀', peace: '🕊️', friend: '🤝', growth: '🌱', travel: '✈️', calm: '🧘'
+                };
+                const icon = iconMap[scenario.id] || '🎁';
+                ctx.fillText(icon, canvas.width / 2, canvas.height - 90);
+
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.colorSpace = THREE.SRGBColorSpace;
+                const dataUrl = canvas.toDataURL('image/png');
+                return { texture, dataUrl };
+            }
+
+            addAlpha(color, a) {
+                const c = new THREE.Color(color);
+                return `rgba(${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)}, ${a})`;
+            }
+
+            wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+                const words = text.split('');
+                let line = '';
+                for (let i = 0; i < words.length; i++) {
+                    const testLine = line + words[i];
+                    const metrics = ctx.measureText(testLine);
+                    if (metrics.width > maxWidth && i > 0) {
+                        ctx.fillText(line, x, y);
+                        line = words[i];
+                        y += lineHeight;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                ctx.fillText(line, x, y);
+            }
+
+            buildPenguinShape(count) {
+                const pts = [
+                    { x: 0, y: 5.2, z: 0 },      // 头顶
+                    { x: -1.1, y: 4.6, z: 0.2 }, // 左眼
+                    { x: 1.1, y: 4.6, z: -0.2 }, // 右眼
+                    { x: 0, y: 3.8, z: 0.8 },    // 嘴巴
+                    { x: -2.6, y: 2.5, z: 0.4 }, // 左翅膀上
+                    { x: 2.6, y: 2.5, z: -0.4 }, // 右翅膀上
+                    { x: -1.6, y: 1.0, z: 0.6 }, // 左翅膀下
+                    { x: 1.6, y: 1.0, z: -0.6 }, // 右翅膀下
+                    { x: 0, y: 0.5, z: 0 },      // 胸部
+                    { x: -1.2, y: -1.5, z: 0.5 },// 左脚
+                    { x: 1.2, y: -1.5, z: -0.5 },// 右脚
+                    { x: 0, y: -3.0, z: 0 },     // 尾部
+                ];
+                
+                // 如果卡片数量超过预设点，添加额外的点
+                const extra = [];
+                const needed = Math.max(0, count - pts.length);
+                for (let i = 0; i < needed; i++) {
+                    const ang = (i / needed) * Math.PI * 2;
+                    extra.push({ 
+                        x: Math.cos(ang) * 2.8, 
+                        y: -0.5 + Math.sin(ang) * 2.2, 
+                        z: Math.sin(ang) * 0.6 
+                    });
+                }
+                
+                return pts.concat(extra).slice(0, count).map(p => new THREE.Vector3(p.x, p.y, p.z));
+            }
+
+            bindEvents() {
+                const handleResize = () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                };
+
+                const handleMouseMove = (event) => {
+                    this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                    this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+                    const intersects = this.raycaster.intersectObjects(this.cards);
+
+                    this.cards.forEach(c => {
+                        if (c.userData.hovering && !c.userData.selected) c.scale.setScalar(1);
+                        c.userData.hovering = false;
+                    });
+
+                    if (intersects.length > 0) {
+                        const card = intersects[0].object;
+                        this.isHovering = true;
+                        card.userData.hovering = true;
+                        if (!card.userData.selected) card.scale.setScalar(1.16);
+                        showCardInfo(card.userData.scenario);
+                        this.updateAutoSpin();
+                    } else {
+                        this.isHovering = false;
+                        hideCardInfo();
+                        this.updateAutoSpin();
+                    }
+                };
+
+                const handleClick = () => {
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+                    const intersects = this.raycaster.intersectObjects(this.cards);
+                    if (intersects.length === 0) return;
+                    
+                    const card = intersects[0].object;
+                    this.cards.forEach(c => {
+                        c.userData.selected = false;
+                        if (!c.userData.hovering) c.scale.setScalar(1);
+                    });
+                    card.userData.selected = true;
+                    card.scale.setScalar(1.3);
+                    
+                    // 调用选择回调
+                    onCardSelect(card.userData.scenario);
+                };
+
+                window.addEventListener('resize', handleResize);
+                this.canvas.addEventListener('mousemove', handleMouseMove);
+                this.canvas.addEventListener('click', handleClick);
+
+                this.cleanup = () => {
+                    window.removeEventListener('resize', handleResize);
+                    this.canvas.removeEventListener('mousemove', handleMouseMove);
+                    this.canvas.removeEventListener('click', handleClick);
+                };
+            }
+
+            toPenguinShape() {
+                console.log('开始转换为企鹅形状...');
+                // 记录当前为起始位置，用于平滑过渡
+                this.cards.forEach((card, idx) => {
+                    card.userData.initial = card.position.clone();
+                    card.userData.target = this.penguinShape[idx].clone();
+                    console.log(`卡片 ${idx}: 从 (${card.userData.initial.x.toFixed(2)}, ${card.userData.initial.y.toFixed(2)}, ${card.userData.initial.z.toFixed(2)}) 到 (${card.userData.target.x.toFixed(2)}, ${card.userData.target.y.toFixed(2)}, ${card.userData.target.z.toFixed(2)})`);
+                });
+                this.settled = true;
+                this.transitionProgress = 0;
+                this.updateAutoSpin();
+            }
+
+            updateAutoSpin() {
+                // 企鹅形状后继续旋转，悬停时暂停
+            }
+
+            shouldSpin() {
+                return this.manualAuto && !this.isHovering;
+            }
+
+            animate() {
+                this.animationId = requestAnimationFrame(() => this.animate());
+                const t = this.clock.getElapsedTime();
+
+                // 旋转
+                if (this.shouldSpin()) {
+                    this.cardContainer.rotation.y += this.spinSpeed;
+                }
+
+                // 卡片轻微浮动
+                this.cards.forEach((card, cardIdx) => {
+                    card.position.y += Math.sin(t * 2 + cardIdx) * 0.003;
+                });
+
+                // 收拢到企鹅形状（约 2s 完成）
+                if (this.settled && this.transitionProgress < 1) {
+                    const delta = this.clock.getDelta();
+                    this.transitionProgress = Math.min(1, this.transitionProgress + delta / 2); // 约 2s
+                    
+                    this.cards.forEach((card) => {
+                        const initial = card.userData.initial;
+                        const target = card.userData.target;
+                        
+                        if (initial && target) {
+                            // 使用 lerp 进行平滑过渡
+                            card.position.lerpVectors(initial, target, this.transitionProgress);
+                            card.lookAt(0, 2, 0);
+                        }
+                    });
+                    
+                    // 调试信息
+                    if (this.transitionProgress === 1) {
+                        console.log('企鹅形状转换完成！');
+                    }
+                }
+
+                this.renderer.render(this.scene, this.camera);
+            }
+
+            destroy() {
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                }
+                if (this.cleanup) {
+                    this.cleanup();
+                }
+                this.renderer.dispose();
+            }
+        }
+
+        // UI 控制函数
+        function showCardInfo(scenario) {
+            hoveredCard = scenario;
+            const panel = document.getElementById('infoPanel');
+            const title = document.getElementById('infoTitle');
+            const desc = document.getElementById('infoDesc');
+            
+            title.textContent = scenario.title;
+            desc.textContent = scenario.desc;
+            panel.classList.add('visible');
+        }
+
+        function hideCardInfo() {
+            hoveredCard = null;
+            const panel = document.getElementById('infoPanel');
+            panel.classList.remove('visible');
+        }
+
+        function onCardSelect(scenario) {
+            selectedScenario = scenario;
+            console.log('选择了场景:', scenario.title);
+            
+            // 显示加载页面
+            document.getElementById('loadingContainer').classList.add('visible');
+            document.getElementById('loadingDesc').textContent = `为您的「${scenario.title}」祈福中...`;
+            
+            // 模拟 API 调用
+            setTimeout(() => {
+                showResult(scenario);
+            }, 3000);
+        }
+
+        function showResult(scenario) {
+            // 隐藏加载页面
+            document.getElementById('loadingContainer').classList.remove('visible');
+            
+            // 生成祝福内容
+            const blessings = {
+                '健康平安': `【财神赐福】
+身体是革命的本钱，你现在的努力都在为健康投资。财神保佑你精神饱满，活力充沛。
+
+【今日财运解读】
+健康就是最大的财富，你目前的状态显示需要在工作与休息间找到平衡，这样才能持续创造价值。
+
+【财神建议】
+- 今天安排30分钟运动，哪怕是散步也好
+- 保证充足睡眠，避免熬夜透支身体`,
+
+                '学业有成': `【财神赐福】
+知识就是力量，你的每一分努力都在为未来的成功铺路。财神保佑你学有所成，智慧增长。
+
+【今日财运解读】
+学习投资回报周期较长，但复利效应明显。你现在的专注学习正在积累未来的竞争优势。
+
+【财神建议】
+- 制定今日学习计划，专注完成一个重点任务
+- 与同学或导师交流，获得新的学习思路`,
+
+                '事业腾飞': `【财神赐福】
+你的努力正在被看见，每一步积累都在为事业腾飞做准备。财神保佑你前程似锦，步步高升。
+
+【今日财运解读】
+事业发展需要时间沉淀，你目前的忙碌状态说明机会正在增多，保持专业度是关键。
+
+【财神建议】
+- 优先完成一件能展示能力的重要工作
+- 主动与上级或同事沟通，展现你的价值`,
+
+                '财运亨通': `【财神赐福】
+财富来自于价值创造，你的勤奋正在转化为实实在在的收益。财神保佑你财源广进，投资有道。
+
+【今日财运解读】
+正财运势不错，通过努力工作获得的收入会比较稳定，避免投机取巧，踏实积累是王道。
+
+【财神建议】
+- 梳理一下近期的收支情况，制定理财计划
+- 专注提升专业技能，技能就是最好的投资`
+            };
+            
+            const result = blessings[scenario.title] || `【财神赐福】
+你选择了「${scenario.title}」，这是一个很好的愿望。财神保佑你心想事成，万事如意。
+
+【今日财运解读】
+你的积极心态正在为你带来好运，保持这种状态，好事自然会发生。
+
+【财神建议】
+- 保持积极乐观的心态
+- 相信自己的能力，勇敢追求目标`;
+            
+            // 显示结果
+            document.getElementById('resultText').textContent = result;
+            document.getElementById('resultContainer').classList.add('visible');
+        }
+
+        function resetSelection() {
+            // 隐藏结果页面
+            document.getElementById('resultContainer').classList.remove('visible');
+            document.getElementById('loadingContainer').classList.remove('visible');
+            
+            // 重置选择状态
+            selectedScenario = null;
+            
+            // 重新初始化场景
+            if (scene) {
+                scene.destroy();
+            }
+            initScene();
+        }
+
+        function shareResult() {
+            if (selectedScenario) {
+                const text = `我在「企鹅·赐福」中选择了「${selectedScenario.title}」，获得了财神的专属祝福！🎎✨`;
+                
+                if (navigator.share) {
+                    navigator.share({
+                        title: '企鹅·赐福 - AI财神',
+                        text: text,
+                        url: window.location.href
+                    });
+                } else {
+                    // 复制到剪贴板
+                    navigator.clipboard.writeText(text + ' ' + window.location.href).then(() => {
+                        alert('祝福内容已复制到剪贴板！');
+                    });
+                }
+            }
+        }
+
+        // 初始化粒子背景
+        function initParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = Math.min(50, Math.floor(window.innerWidth / 30));
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (4 + Math.random() * 4) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        // 初始化 3D 场景
+        function initScene() {
+            const canvas = document.getElementById('canvas');
+            scene = new PenguinCardScene(canvas);
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', () => {
+            initParticles();
+            initScene();
+        });
+
+        // 页面卸载时清理
+        window.addEventListener('beforeunload', () => {
+            if (scene) {
+                scene.destroy();
+            }
+        });
+    </script>
+</body>
+</html>

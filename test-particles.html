@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>增强粒子效果测试</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      overflow: hidden;
+      color: #fff;
+      height: 100vh;
+    }
+    
+    .container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .title {
+      font-size: 3rem;
+      font-weight: bold;
+      color: #ffd700;
+      text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+      z-index: 10;
+      position: relative;
+    }
+    
+    .particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    
+    .particle {
+      position: absolute;
+      pointer-events: none;
+    }
+    
+    .particle.circle {
+      border-radius: 50%;
+      background: #ffd700;
+    }
+    
+    .particle.fu {
+      font-size: 20px;
+      color: #ff6b6b;
+      text-shadow: 0 0 10px rgba(255, 107, 107, 0.8);
+      filter: drop-shadow(0 0 5px rgba(255, 107, 107, 0.5));
+    }
+    
+    .particle.gold {
+      font-size: 20px;
+      filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.8));
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+    
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .animate-pulse { animation: pulse 2s ease-in-out infinite; }
+    .animate-bounce { animation: bounce 1s ease-in-out infinite; }
+    
+    .decoration {
+      position: absolute;
+      font-size: 2rem;
+      opacity: 0.2;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">🎎 增强粒子效果测试</div>
+    
+    <div class="particles" id="particles"></div>
+    
+    <!-- 装饰元素 -->
+    <div class="decoration animate-float" style="top: 10%; left: 10%;">🏮</div>
+    <div class="decoration animate-float" style="top: 20%; right: 20%; animation-delay: 1s;">🧧</div>
+    <div class="decoration animate-float" style="bottom: 20%; left: 20%; animation-delay: 2s;">🎋</div>
+    <div class="decoration animate-float" style="bottom: 10%; right: 10%; animation-delay: 0.5s;">🎊</div>
+    
+    <!-- 福字和金元宝装饰 -->
+    <div class="decoration animate-pulse" style="top: 25%; left: 25%; font-size: 3rem; color: #ff6b6b; text-shadow: 0 0 20px rgba(255, 107, 107, 0.5); animation-delay: 1.5s;">福</div>
+    <div class="decoration animate-bounce" style="top: 75%; right: 25%; font-size: 2.5rem; animation-delay: 2.5s;">💰</div>
+    <div class="decoration animate-pulse" style="top: 50%; left: 10%; font-size: 2rem; color: #ff6b6b; text-shadow: 0 0 15px rgba(255, 107, 107, 0.3); animation-delay: 3s;">福</div>
+    <div class="decoration animate-float" style="bottom: 33%; right: 10%; font-size: 2rem; animation-delay: 1.8s;">💎</div>
+  </div>
+
+  <script>
+    class ParticleSystem {
+      constructor() {
+        this.particles = []
+        this.container = document.getElementById('particles')
+        this.particleTypes = ['circle', 'fu', 'gold']
+        this.init()
+        this.animate()
+      }
+      
+      init() {
+        for (let i = 0; i < 30; i++) {
+          this.createParticle(i)
+        }
+      }
+      
+      createParticle(id) {
+        const type = this.particleTypes[Math.floor(Math.random() * this.particleTypes.length)]
+        const particle = {
+          id,
+          x: Math.random() * 100,
+          y: Math.random() * 100,
+          size: type === 'circle' ? Math.random() * 4 + 2 : Math.random() * 20 + 15,
+          speed: Math.random() * 2 + 1,
+          opacity: Math.random() * 0.4 + 0.2,
+          type,
+          rotation: Math.random() * 360,
+          element: null
+        }
+        
+        this.createParticleElement(particle)
+        this.particles.push(particle)
+      }
+      
+      createParticleElement(particle) {
+        const element = document.createElement('div')
+        element.className = `particle ${particle.type}`
+        
+        if (particle.type === 'circle') {
+          element.style.width = `${particle.size}px`
+          element.style.height = `${particle.size}px`
+          element.style.boxShadow = `0 0 ${particle.size * 2}px rgba(255, 215, 0, 0.5)`
+        } else if (particle.type === 'fu') {
+          element.textContent = '福'
+          element.style.fontSize = `${particle.size}px`
+        } else if (particle.type === 'gold') {
+          element.textContent = '💰'
+          element.style.fontSize = `${particle.size}px`
+        }
+        
+        this.updateParticlePosition(particle, element)
+        this.container.appendChild(element)
+        particle.element = element
+      }
+      
+      updateParticlePosition(particle, element) {
+        element.style.left = `${particle.x}%`
+        element.style.top = `${particle.y}%`
+        element.style.opacity = particle.opacity
+        element.style.transform = `rotate(${particle.rotation}deg)`
+      }
+      
+      animate() {
+        this.particles.forEach(particle => {
+          // 更新位置
+          particle.y -= particle.speed * 0.1
+          particle.x += Math.sin(Date.now() * 0.001 + particle.id) * 0.1
+          particle.rotation += particle.speed * 0.5
+          
+          // 重置粒子位置
+          if (particle.y < -10) {
+            particle.y = 110
+            particle.x = Math.random() * 100
+            particle.rotation = Math.random() * 360
+            particle.opacity = Math.random() * 0.4 + 0.2
+          }
+          
+          // 更新DOM元素
+          this.updateParticlePosition(particle, particle.element)
+        })
+        
+        requestAnimationFrame(() => this.animate())
+      }
+    }
+    
+    // 启动粒子系统
+    new ParticleSystem()
+  </script>
+</body>
+</html>

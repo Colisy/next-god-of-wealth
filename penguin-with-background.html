@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>财神赐福 · 企鹅阵列选择页</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background: radial-gradient(circle at 20% 20%, #ffecd2 0%, #fcb69f 15%, #2c3e50 80%);
+      overflow: hidden;
+      color: #fff;
+    }
+    #canvas-container { position: relative; width: 100vw; height: 100vh; }
+    #three-canvas { width: 100%; height: 100%; display: block; }
+    .ui-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 32px 24px;
+    }
+    .title-box { text-align: center; }
+    .title {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: #ffd700;
+      text-shadow: 0 0 18px rgba(255, 215, 0, 0.7), 0 0 28px rgba(255, 115, 0, 0.35);
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      animation: glow 2.2s ease-in-out infinite alternate;
+    }
+    .subtitle { 
+      font-size: 1.1rem; 
+      color: rgba(255,255,255,0.9); 
+      text-shadow: 0 1px 8px rgba(0,0,0,0.35); 
+    }
+    @keyframes glow {
+      from { text-shadow: 0 0 10px rgba(255, 215, 0, 0.5), 0 0 25px rgba(255, 115, 0, 0.25); }
+      to { text-shadow: 0 0 20px rgba(255, 215, 0, 0.9), 0 0 40px rgba(255, 115, 0, 0.5); }
+    }
+    .info-panel {
+      position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+      width: 280px; max-width: 70vw;
+      min-height: 200px;
+      background: rgba(0,0,0,0.45); border: 1px solid rgba(255,215,0,0.35);
+      border-radius: 16px; padding: 18px; backdrop-filter: blur(10px);
+      pointer-events: none; opacity: 0; transition: opacity 0.25s ease;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      background-size: cover;
+      background-position: center;
+    }
+    .info-panel.active { opacity: 1; }
+    .info-title { 
+      font-size: 1.25rem; 
+      color: #ffd700; 
+      margin-bottom: 10px; 
+      font-weight: 800; 
+      text-shadow: 0 0 12px rgba(0,0,0,0.4); 
+    }
+    .info-desc { 
+      font-size: 1rem; 
+      line-height: 1.7; 
+      color: rgba(255,255,255,0.95); 
+      text-shadow: 0 0 6px rgba(0,0,0,0.35); 
+    }
+    @media (max-width: 768px) {
+      .title { font-size: 2rem; }
+      .subtitle { font-size: 0.95rem; }
+      .info-panel { position: relative; right: auto; top: auto; transform: none; margin-top: 12px; }
+      .ui-overlay { padding: 20px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="three-canvas"></canvas>
+    <div class="ui-overlay">
+      <div class="title-box">
+        <div class="title">🎎 鹅神 · 赐福</div>
+        <div class="subtitle">选择你的祈福卡片，旋转汇聚成祥瑞企鹅</div>
+      </div>
+
+      <div class="info-panel" id="info-panel">
+        <div class="info-title" id="info-title">悬停卡片查看</div>
+        <div class="info-desc" id="info-desc">进入页面后卡片会先旋转，随后摆动成企鹅轮廓并停下。</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const scenarios = [
+      { id: 'health', title: '健康平安', color: '#4caf50', desc: '身强体健，活力满满，平安顺遂。' },
+      { id: 'study', title: '学业有成', color: '#2196f3', desc: '智慧常伴，学业精进，金榜题名。' },
+      { id: 'family', title: '家庭和睦', color: '#ff9800', desc: '家人安康，和睦相处，温馨美满。' },
+      { id: 'career', title: '事业腾飞', color: '#9c27b0', desc: '步步高升，前程似锦，成就非凡。' },
+      { id: 'love', title: '婚姻美满', color: '#e91e63', desc: '相濡以沫，甜蜜幸福，白头偕老。' },
+      { id: 'wealth', title: '财运亨通', color: '#ffd700', desc: '财源广进，投资有道，富贵满堂。' },
+      { id: 'luck', title: '好运连连', color: '#00bcd4', desc: '吉星高照，好运不断，心想事成。' },
+      { id: 'peace', title: '平安顺遂', color: '#8bc34a', desc: '出入平安，逢凶化吉，处处顺利。' },
+      { id: 'wisdom', title: '智慧增长', color: '#673ab7', desc: '思维敏捷，洞察力强，智慧如海。' },
+      { id: 'travel', title: '出行顺利', color: '#ff5722', desc: '一路平安，旅途愉快，见闻广博。' },
+      { id: 'friendship', title: '友谊长存', color: '#795548', desc: '知音满天下，友情深如海，互助共进。' },
+      { id: 'creativity', title: '创意无限', color: '#607d8b', desc: '灵感涌现，创意无穷，艺术天赋绽放。' }
+    ]
+
+    class PenguinCardScene {
+      constructor(canvas) {
+        this.canvas = canvas
+        this.scene = new THREE.Scene()
+        this.clock = new THREE.Clock()
+        this.cardContainer = new THREE.Group()
+        this.cards = []
+        this.raycaster = new THREE.Raycaster()
+        this.mouse = new THREE.Vector2()
+        this.manualAuto = true
+        this.isHovering = false
+        this.spinSpeed = 0.01
+        this.settled = false
+        this.transitionProgress = 0
+        this.animationId = null
+
+        console.log('🐧 开始初始化企鹅场景...')
+        this.penguinShape = this.buildPenguinShape(scenarios.length)
+        console.log('🐧 企鹅形状构建完成，点数:', this.penguinShape.length)
+        this.setupScene()
+        this.setupLights()
+        this.createCards()
+        this.bindEvents()
+        this.animate()
+
+        // 200ms后自动摆成企鹅形状
+        console.log('🐧 设置200ms后转换为企鹅形状的定时器...')
+        setTimeout(() => {
+          console.log('🐧 200ms定时器触发，开始转换企鹅形状')
+          this.toPenguinShape()
+        }, 200)
+      }
+
+      buildPenguinShape(count) {
+        const points = []
+        const scale = 8
+        
+        // 企鹅头部（圆形）
+        const headRadius = 1.5
+        const headPoints = Math.ceil(count * 0.4)
+        for (let i = 0; i < headPoints; i++) {
+          const angle = (i / headPoints) * Math.PI * 2
+          points.push(new THREE.Vector3(
+            Math.cos(angle) * headRadius * scale,
+            2 * scale,
+            Math.sin(angle) * headRadius * scale
+          ))
+        }
+        
+        // 企鹅身体（椭圆）
+        const bodyWidth = 2
+        const bodyHeight = 2.5
+        const bodyPoints = Math.ceil(count * 0.5)
+        for (let i = 0; i < bodyPoints; i++) {
+          const angle = (i / bodyPoints) * Math.PI * 2
+          points.push(new THREE.Vector3(
+            Math.cos(angle) * bodyWidth * scale,
+            -0.5 * scale,
+            Math.sin(angle) * bodyHeight * scale
+          ))
+        }
+        
+        // 企鹅脚部
+        const feetPoints = count - headPoints - bodyPoints
+        for (let i = 0; i < feetPoints; i++) {
+          const side = i % 2 === 0 ? -1 : 1
+          points.push(new THREE.Vector3(
+            side * 1.5 * scale,
+            -3 * scale,
+            (Math.random() - 0.5) * 2 * scale
+          ))
+        }
+        
+        return points
+      }
+
+      setupScene() {
+        this.camera = new THREE.PerspectiveCamera(75, this.canvas.clientWidth / this.canvas.clientHeight, 0.1, 1000)
+        this.camera.position.set(0, 5, 25)
+        this.camera.lookAt(0, 0, 0)
+
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true })
+        this.renderer.setSize(this.canvas.clientWidth, this.canvas.clientHeight)
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace
+        this.renderer.shadowMap.enabled = true
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+
+        this.scene.add(this.cardContainer)
+
+        window.addEventListener('resize', () => {
+          this.camera.aspect = this.canvas.clientWidth / this.canvas.clientHeight
+          this.camera.updateProjectionMatrix()
+          this.renderer.setSize(this.canvas.clientWidth, this.canvas.clientHeight)
+        })
+      }
+
+      setupLights() {
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6)
+        this.scene.add(ambientLight)
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8)
+        directionalLight.position.set(10, 10, 5)
+        directionalLight.castShadow = true
+        directionalLight.shadow.mapSize.width = 2048
+        directionalLight.shadow.mapSize.height = 2048
+        this.scene.add(directionalLight)
+      }
+
+      buildCardMesh(scenario) {
+        const canvas = document.createElement('canvas')
+        const ctx = canvas.getContext('2d')
+        canvas.width = 512
+        canvas.height = 512
+
+        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height)
+        gradient.addColorStop(0, scenario.color)
+        gradient.addColorStop(1, '#1a1a1a')
+        ctx.fillStyle = gradient
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 48px Arial'
+        ctx.textAlign = 'center'
+        ctx.fillText(scenario.title, canvas.width / 2, canvas.height / 2)
+
+        const texture = new THREE.CanvasTexture(canvas)
+        texture.colorSpace = THREE.SRGBColorSpace
+
+        const geometry = new THREE.PlaneGeometry(3, 4)
+        const material = new THREE.MeshLambertMaterial({ map: texture })
+        const mesh = new THREE.Mesh(geometry, material)
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+
+        return { mesh, dataUrl: canvas.toDataURL() }
+      }
+
+      createCards() {
+        const radius = 12
+        scenarios.forEach((scenario, idx) => {
+          const { mesh: card, dataUrl } = this.buildCardMesh(scenario)
+          const angle = (idx / scenarios.length) * Math.PI * 2
+          card.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius)
+          card.lookAt(0, 2, 0)
+          card.userData = {
+            scenario,
+            thumb: dataUrl,
+            initial: card.position.clone(),
+            target: this.penguinShape[idx].clone(),
+            hovering: false,
+            selected: false,
+          }
+          this.cards.push(card)
+          this.cardContainer.add(card)
+        })
+        
+        console.log('🐧 卡片创建完成，企鹅形状点数:', this.penguinShape.length)
+        this.penguinShape.forEach((pos, idx) => {
+          console.log(`🐧 企鹅位置 ${idx}: (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)})`)
+        })
+      }
+
+      bindEvents() {
+        this.canvas.addEventListener('mousemove', (event) => {
+          const rect = this.canvas.getBoundingClientRect()
+          this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+          this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+
+          this.raycaster.setFromCamera(this.mouse, this.camera)
+          const intersects = this.raycaster.intersectObjects(this.cards)
+
+          this.cards.forEach(card => {
+            card.userData.hovering = false
+            card.scale.setScalar(1)
+          })
+
+          this.isHovering = false
+          if (intersects.length > 0) {
+            const card = intersects[0].object
+            card.userData.hovering = true
+            card.scale.setScalar(1.1)
+            this.isHovering = true
+            this.showCardInfo(card.userData.scenario)
+          } else {
+            this.hideCardInfo()
+          }
+        })
+
+        this.canvas.addEventListener('click', (event) => {
+          const rect = this.canvas.getBoundingClientRect()
+          this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+          this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+
+          this.raycaster.setFromCamera(this.mouse, this.camera)
+          const intersects = this.raycaster.intersectObjects(this.cards)
+
+          if (intersects.length > 0) {
+            const card = intersects[0].object
+            console.log('选中卡片:', card.userData.scenario.title)
+            // 这里可以调用回调函数
+            // onCardSelect(card.userData.scenario)
+          }
+        })
+      }
+
+      showCardInfo(scenario) {
+        const panel = document.getElementById('info-panel')
+        const title = document.getElementById('info-title')
+        const desc = document.getElementById('info-desc')
+        
+        title.textContent = scenario.title
+        desc.textContent = scenario.desc
+        panel.classList.add('active')
+      }
+
+      hideCardInfo() {
+        const panel = document.getElementById('info-panel')
+        panel.classList.remove('active')
+      }
+
+      shouldSpin() {
+        return this.manualAuto && !this.isHovering
+      }
+
+      updateAutoSpin() {
+        // 可以在这里添加自动旋转的逻辑
+      }
+
+      toPenguinShape() {
+        console.log('🐧 开始转换为企鹅形状...')
+        this.settled = true
+        this.transitionProgress = 0
+        this.updateAutoSpin()
+      }
+
+      animate() {
+        this.animationId = requestAnimationFrame(() => this.animate())
+        const t = this.clock.getElapsedTime()
+
+        // 旋转
+        if (this.shouldSpin()) {
+          this.cardContainer.rotation.y += this.spinSpeed
+        }
+
+        // 卡片轻微浮动
+        this.cards.forEach((card, cardIdx) => {
+          card.position.y += Math.sin(t * 2 + cardIdx) * 0.003
+        })
+
+        // 收拢到企鹅形状
+        if (this.settled && this.transitionProgress < 1) {
+          this.transitionProgress = Math.min(1, this.transitionProgress + 0.01)
+          this.cards.forEach((card, idx) => {
+            const target = this.penguinShape[idx]
+            card.position.lerp(target, this.transitionProgress * 0.1 + 0.02)
+            card.lookAt(0, 2, 0)
+          })
+          
+          console.log(`🐧 企鹅形状转换进度: ${(this.transitionProgress * 100).toFixed(1)}%`)
+          
+          // 调试信息
+          if (this.transitionProgress >= 1) {
+            console.log('🐧 企鹅形状转换完成！')
+          }
+        }
+
+        this.renderer.render(this.scene, this.camera)
+      }
+
+      destroy() {
+        if (this.animationId) {
+          cancelAnimationFrame(this.animationId)
+        }
+        this.renderer.dispose()
+      }
+    }
+
+    // 初始化场景
+    const canvas = document.getElementById('three-canvas')
+    const scene = new PenguinCardScene(canvas)
+  </script>
+</body>
+</html>
